@@ -305,19 +305,19 @@
           </div>
           <div class="work-grid">
             <button class="work-card" type="button" data-work="0" aria-label="산산기어 미리보기 크게 보기">
-              <img src="assets/project-01.png" alt="산산기어 포스터 디자인 미리보기">
+              <img src="assets/project-01.jpg" alt="산산기어 포스터 디자인 미리보기">
               <span class="card-caption"><span><span class="card-title">산산기어</span><span class="card-type">Poster Design</span></span><span class="card-number">01 ↗</span></span>
             </button>
             <button class="work-card" type="button" data-work="1" aria-label="앨범 미리보기 크게 보기">
-              <img src="assets/project-02.png" alt="앨범 디자인 미리보기" loading="lazy">
+              <img src="assets/project-02.jpg" alt="앨범 디자인 미리보기" loading="lazy">
               <span class="card-caption"><span><span class="card-title">앨범</span><span class="card-type">Album Design</span></span><span class="card-number">02 ↗</span></span>
             </button>
             <button class="work-card" type="button" data-work="2" aria-label="BI 미리보기 크게 보기">
-              <img src="assets/project-03.png" alt="브랜드 아이덴티티 디자인 미리보기" loading="lazy">
+              <img src="assets/project-03.jpg" alt="브랜드 아이덴티티 디자인 미리보기" loading="lazy">
               <span class="card-caption"><span><span class="card-title">BI</span><span class="card-type">Brand Identity</span></span><span class="card-number">03 ↗</span></span>
             </button>
             <button class="work-card" type="button" data-work="3" aria-label="브로슈어 미리보기 크게 보기">
-              <img src="assets/project-04.png" alt="브로슈어 편집 디자인 미리보기" loading="lazy">
+              <img src="assets/project-04.jpg" alt="브로슈어 편집 디자인 미리보기" loading="lazy">
               <span class="card-caption"><span><span class="card-title">브로슈어</span><span class="card-type">Editorial Design</span></span><span class="card-number">04 ↗</span></span>
             </button>
           </div>
@@ -335,7 +335,7 @@
     <img class="preview-image" id="preview-image" alt="">
     <footer class="preview-footer">
       <span id="preview-count" aria-live="polite"></span>
-      <div class="actions" style="margin:0"><button class="chrome-button" id="prev-work" type="button">◂ 이전</button><button class="chrome-button" id="next-work" type="button">다음 ▸</button></div>
+      <div class="actions" style="margin:0;flex-wrap:wrap"><button class="chrome-button" id="prev-page" type="button">이전 쪽</button><button class="chrome-button" id="next-page" type="button">다음 쪽</button><button class="chrome-button" id="prev-work" type="button">◂ 이전 작품</button><button class="chrome-button" id="next-work" type="button">다음 작품 ▸</button></div>
     </footer>
   </dialog>
   <script>
@@ -400,21 +400,37 @@
       document.getElementById('home').focus();
     });
     const works = [
-      { title: '산산기어', image: 'assets/project-01.png' },
-      { title: '앨범', image: 'assets/project-02.png' },
-      { title: 'BI', image: 'assets/project-03.png' },
-      { title: '브로슈어', image: 'assets/project-04.png' }
+      { title: '산산기어', image: 'assets/project-01.jpg' },
+      { title: '앨범', image: 'assets/project-02.jpg' },
+      { title: 'BI', image: 'assets/project-03.jpg' },
+      { title: '브로슈어', image: 'assets/project-04.jpg' }
     ];
     const preview = document.getElementById('preview');
+    const pageCounts = [2, 5, 6, 4];
     let current = 0;
+    let currentPage = 0;
+    const previousPage = document.getElementById('prev-page');
+    const nextPage = document.getElementById('next-page');
+    function showPage() {
+      const work = works[current];
+      const image = document.getElementById('preview-image');
+      image.src = 'assets/project-' + String(current + 1).padStart(2, '0') +
+        (currentPage ? '-' + String(currentPage + 1).padStart(2, '0') : '') + '.jpg';
+      image.alt = work.title + ' ' + (currentPage + 1) + '페이지';
+      document.getElementById('preview-count').textContent =
+        '작품 ' + (current + 1) + ' / ' + works.length + ' · 페이지 ' +
+        (currentPage + 1) + ' / ' + pageCounts[current];
+      previousPage.disabled = currentPage === 0;
+      nextPage.disabled = currentPage === pageCounts[current] - 1;
+    }
+    previousPage.addEventListener('click', () => { if (currentPage > 0) { currentPage--; showPage(); } });
+    nextPage.addEventListener('click', () => { if (currentPage + 1 < pageCounts[current]) { currentPage++; showPage(); } });
     function showWork(index) {
       current = (index + works.length) % works.length;
+      currentPage = 0;
       const work = works[current];
       document.getElementById('preview-title').textContent = 'preview — ' + work.title;
-      const image = document.getElementById('preview-image');
-      image.src = work.image;
-      image.alt = work.title + ' 미리보기';
-      document.getElementById('preview-count').textContent = (current + 1) + ' / ' + works.length + ' · PREVIEW';
+      showPage();
     }
     document.querySelectorAll('[data-work]').forEach(button => button.addEventListener('click', () => {
       showWork(Number(button.dataset.work));
@@ -424,8 +440,8 @@
     document.getElementById('prev-work').addEventListener('click', () => showWork(current - 1));
     document.getElementById('next-work').addEventListener('click', () => showWork(current + 1));
     preview.addEventListener('keydown', event => {
-      if (event.key === 'ArrowLeft') { event.preventDefault(); showWork(current - 1); }
-      if (event.key === 'ArrowRight') { event.preventDefault(); showWork(current + 1); }
+      if (event.key === 'ArrowLeft') { event.preventDefault(); if (currentPage > 0) { currentPage--; showPage(); } }
+      if (event.key === 'ArrowRight') { event.preventDefault(); if (currentPage + 1 < pageCounts[current]) { currentPage++; showPage(); } }
     });
     preview.addEventListener('click', event => { if (event.target === preview) preview.close(); });
     renderPage();
