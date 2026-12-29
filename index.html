@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#71978b">
+  <title>지은의 포트폴리오 브라우저</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #27334b;
+      --muted: #536278;
+      --edge: #77797c;
+      --silver: #d9d6d0;
+      --blue: #537eaa;
+      --mono: "Consolas", "Courier New", monospace;
+      --sans: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+      --bevel: inset 2px 2px #fff, inset -2px -2px #777774, inset 3px 3px #efede8, inset -3px -3px #aaa8a2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #71978b;
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.6;
+      word-break: keep-all;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #315c9a; outline-offset: 3px; }
+    button:disabled { cursor: default; opacity: .48; }
+    [hidden] { display: none !important; }
+    .desktop { width: min(1140px, calc(100% - 72px)); margin: 0 auto; padding: clamp(28px, 5vw, 68px) 0 32px; }
+    .window, .dialog-window {
+      border: 1px solid #565853;
+      padding: 4px;
+      background: var(--silver);
+      box-shadow: inset 2px 2px #fff, inset -2px -2px #777774, 4px 5px 0 #465e56;
+    }
+    .window.maximized { position: fixed; inset: 0; z-index: 5; overflow: auto; box-shadow: none; }
+    .window.maximized .screen { min-height: calc(100vh - 130px); }
+    .titlebar {
+      height: 29px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 4px 3px 10px;
+      background: linear-gradient(100deg, #556ca6, #8ea9c5 63%, #a8c9ce);
+      color: white;
+      font: 700 14px var(--mono);
+      letter-spacing: -.035em;
+    }
+    .title-controls, .toolbar, .tool-group, .status, .screen-status, .actions { display: flex; align-items: center; }
+    .title-controls { gap: 3px; }
+    .chrome-button {
+      background: var(--silver);
+      border: 1px solid #777874;
+      box-shadow: var(--bevel);
+      display: inline-grid;
+      place-items: center;
+      padding: 0;
+    }
+    .chrome-button:active:not(:disabled) { box-shadow: inset 2px 2px #777774, inset -2px -2px #fff; }
+    .window-control { width: 23px; height: 21px; font: 700 15px/1 var(--mono); color: #282b32; }
+    .toolbar { gap: 12px; min-height: 53px; padding: 7px 8px; }
+    .tool-group { gap: 5px; padding-right: 12px; border-right: 1px solid #aaa7a0; box-shadow: 1px 0 #f4f2ed; }
+    .tool-button { width: 34px; height: 32px; }
+    .tool-button svg { width: 19px; height: 19px; fill: currentColor; }
+    .address {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 32px;
+      padding: 0 10px;
+      overflow: hidden;
+      background: #f9f8f5;
+      border: 1px solid #85847f;
+      box-shadow: inset 2px 2px #b0ada6, inset -1px -1px #fff;
+      font: 13px var(--mono);
+      color: #596273;
+      white-space: nowrap;
+    }
+    .address svg { width: 17px; height: 17px; flex: none; }
+    .address span { overflow: hidden; text-overflow: ellipsis; }
+    .screen {
+      position: relative;
+      isolation: isolate;
+      min-height: 540px;
+      border: 2px solid #777974;
+      box-shadow: -1px -1px #a8a59f, 1px 1px #fff;
+      overflow: hidden;
+      background:
+        linear-gradient(115deg, transparent 10%, #fff9 32%, transparent 49%, #fff7 72%, transparent 88%),
+        linear-gradient(130deg, #b7c6d7, #e1e5ee 37%, #b5bfd9 72%, #e5e8f0);
+    }
+    .pixels { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+    .pixel-column { position: absolute; top: 0; width: 5px; height: 5px; }
+    .screen-status { justify-content: space-between; gap: 8px; padding: 15px 20px 0; font: 11px var(--mono); color: #394b62; }
+    .status { gap: 7px; }
+    .led { display: inline-block; width: 10px; height: 10px; border: 1px solid #417843; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #eaffca, #6dbd6a 55%, #397c44); box-shadow: 0 0 5px #90db7a80; }
+    .local-label { display: flex; align-items: center; gap: 6px; }
+    .battery { width: 19px; height: 9px; border: 1px solid #4b5768; padding: 1px; position: relative; }
+    .battery::before { content: ""; display: block; height: 100%; background: #657d87; }
+    .battery::after { content: ""; position: absolute; right: -3px; top: 2px; width: 2px; height: 3px; background: #4b5768; }
+    .view { padding: 22px clamp(18px, 4vw, 48px) 34px; }
+    .home-view { min-height: 485px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding-top: 8px; }
+    .hero-logo { width: min(700px, 100%); margin: 0 auto; }
+    .hero-logo svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .hero-subtitle { margin: -8px 0 20px; color: #354866; font: 700 clamp(10px, 1.5vw, 15px) var(--mono); letter-spacing: .22em; }
+    .gloss {
+      border: 1px solid #5485aa;
+      border-radius: 30px;
+      padding: 7px 24px;
+      background: linear-gradient(#f6fcff 0%, #c2e5f6 28%, #7ab4d8 50%, #5998c4 53%, #a7d4e9 100%);
+      box-shadow: inset 0 1px #fff, 0 1px 2px #647b9459;
+      color: #263e5a;
+      font: 700 14px var(--mono);
+      letter-spacing: .08em;
+    }
+    .gloss:hover { filter: brightness(1.06); }
+    .start { min-width: 145px; font-size: 18px; padding: 9px 30px; }
+    .home-caption { margin: 18px 0 0; font-size: 14px; color: #42546b; }
+    .home-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 20px; margin-top: 18px; }
+    .plain-link { border: 0; background: transparent; padding: 3px; color: #344d72; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+    .bottom-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 28px; padding: 5px 5px 0; font: 11px var(--mono); color: #454952; }
+    .bottom-bar span:first-child { flex: 1; border: 1px solid #aaa7a0; box-shadow: inset 1px 1px #aaa7a0, inset -1px -1px #fff; padding: 2px 7px; }
+    .resize-grip { width: 16px; height: 16px; background: repeating-linear-gradient(135deg, transparent 0 3px, #8b8984 3px 4px, #f7f5ef 4px 5px); clip-path: polygon(100% 0,100% 100%,0 100%); }
+    .page-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+    .kicker { margin: 0 0 4px; font: 700 11px var(--mono); letter-spacing: .16em; color: #48627e; }
+    h1, h2, h3, p { margin-top: 0; }
+    h2 { margin-bottom: 0; font-size: clamp(28px, 4vw, 45px); letter-spacing: -.06em; line-height: 1.15; }
+    .profile-layout { display: grid; grid-template-columns: minmax(175px, .7fr) minmax(0, 1.7fr); gap: 16px; }
+    .inset-panel { border: 1px solid #9c9da6; background: #f8f8f6c9; box-shadow: inset 2px 2px #fff, inset -2px -2px #b5b8c2; padding: 18px; }
+    .profile-icon { width: 100%; max-width: 190px; display: block; margin: 0 auto 12px; }
+    .profile-name { margin: 0; text-align: center; font-size: 30px; letter-spacing: -.07em; }
+    .profile-id { margin: 4px 0 14px; text-align: center; color: var(--muted); font: 12px var(--mono); }
+    .panel-label { display: inline-block; margin: 0 0 9px; border: 1px solid #8ea8bc; border-radius: 20px; padding: 2px 10px; background: linear-gradient(#f4fbff, #b8d9ec 55%, #8cb6d0); font: 700 11px var(--mono); letter-spacing: .08em; }
+    .profile-detail p { margin: 0 0 12px; font-size: 15px; }
+    .detail-row + .detail-row { margin-top: 18px; padding-top: 14px; border-top: 1px solid #c6cbd5; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 2px; }
+    .tag { border: 1px solid #a3b4c6; background: #e4edf5; padding: 2px 8px; font-size: 12px; }
+    .actions { justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .work-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .work-card { padding: 5px; text-align: left; border: 1px solid #777d89; background: #d6d6d5; box-shadow: var(--bevel); }
+    .work-card:hover { background: #e6edf5; }
+    .work-card img { display: block; width: 100%; aspect-ratio: 1200 / 811; object-fit: cover; border: 1px solid #9398a3; }
+    .card-caption { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 4px; }
+    .card-title { display: block; font-weight: 750; font-size: 18px; }
+    .card-type { display: block; color: var(--muted); font: 11px var(--mono); }
+    .card-number { font: 700 12px var(--mono); color: #516780; }
+    .desktop-shortcut { min-width: 110px; border: 1px solid #d7e6dc; background: #d5e2db; padding: 12px; box-shadow: var(--bevel); font-size: 13px; }
+    .desktop-shortcut svg { width: 42px; height: 42px; display: block; margin: 0 auto 5px; }
+    .window.is-minimized .toolbar, .window.is-minimized .screen, .window.is-minimized .bottom-bar { display: none; }
+    .dialog-window { width: min(980px, calc(100% - 30px)); max-height: calc(100% - 30px); color: var(--ink); }
+    .dialog-window::backdrop { background: #263b3b9e; }
+    .preview-image { display: block; width: 100%; max-height: 67vh; object-fit: contain; background: #c4cbd7; border: 2px inset #aaa; margin-top: 4px; }
+    .preview-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 4px 2px; font: 12px var(--mono); }
+    .preview-footer .chrome-button { min-height: 28px; padding: 2px 12px; }
+    @media (max-width: 650px) {
+      .desktop { width: calc(100% - 20px); padding: 12px 0 20px; }
+      .toolbar { gap: 7px; padding-inline: 4px; }
+      .tool-group { gap: 3px; padding-right: 7px; }
+      .tool-button { width: 27px; height: 28px; }
+      .tool-button svg { width: 16px; height: 16px; }
+      .address { height: 28px; padding-inline: 6px; font-size: 11px; }
+      .screen-status { padding: 12px 12px 0; font-size: 10px; }
+      .screen { min-height: 390px; }
+      .home-view { min-height: 335px; }
+      .profile-layout, .work-grid { grid-template-columns: 1fr; }
+      .profile-icon { max-width: 105px; }
+      .view { padding: 20px 12px; }
+      .hero-subtitle { margin-top: 0; }
+      .local-label { font-size: 0; }
+      .preview-footer { flex-wrap: wrap; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="desktop">
+    <section class="window" id="app-window" aria-label="포트폴리오 브라우저">
+      <header class="titlebar">
+        <span>portfolio browser</span>
+        <div class="title-controls">
+          <button class="chrome-button window-control" id="minimize" type="button" aria-label="창 최소화 또는 복원" title="최소화 / 복원">_</button>
+          <button class="chrome-button window-control" id="maximize" type="button" aria-label="창 최대화 또는 복원" title="최대화 / 복원">□</button>
+          <button class="chrome-button window-control" id="close-window" type="button" aria-label="창 닫기" title="닫기">×</button>
+        </div>
+      </header>
+      <nav class="toolbar" aria-label="브라우저 도구">
+        <div class="tool-group">
+          <button class="chrome-button tool-button" id="back" type="button" aria-label="이전 화면" title="이전 화면">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 12l8 8v-5h12V9H10z"/></svg>
+          </button>
+          <button class="chrome-button tool-button" id="forward" type="button" aria-label="다음 화면" title="다음 화면">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 8 8-8 8v-5H2V9h12z"/></svg>
+          </button>
+          <button class="chrome-button tool-button" id="home" type="button" aria-label="시작 화면" title="시작 화면">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11 12 2l10 9h-3v10h-5v-7h-4v7H5V11z"/></svg>
+          </button>
+        </div>
+        <div class="address" aria-label="현재 화면 주소">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><ellipse cx="10" cy="10" rx="4" ry="8.5"/><path d="M2 7h16M2 13h16"/></svg>
+          <span id="address-text">portfolio://home</span>
+        </div>
+      </nav>
+      <div class="screen">
+        <div class="pixels" id="pixels" aria-hidden="true"></div>
+        <div class="screen-status" aria-hidden="true">
+          <div class="status"><span class="led"></span> ONLINE · PLAYER 1 — Jieun</div>
+          <div class="local-label">LOCAL MODE <span class="battery"></span></div>
+        </div>
+        <section class="view home-view" id="view-home" aria-labelledby="home-title">
+          <h1 class="sr-only" id="home-title">지은의 디자인 포트폴리오</h1>
+          <div class="hero-logo" aria-hidden="true">
+            <svg viewBox="0 0 740 220" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="chrome-text" x1="0" y1="0" x2=".15" y2="1">
+                  <stop stop-color="#fff"/>
+                  <stop offset=".22" stop-color="#b9e9f9"/>
+                  <stop offset=".43" stop-color="#638bbd"/>
+                  <stop offset=".48" stop-color="#eefbff"/>
+                  <stop offset=".55" stop-color="#c3d3f4"/>
+                  <stop offset=".75" stop-color="#7096c5"/>
+                  <stop offset="1" stop-color="#d6ecfb"/>
+                </linearGradient>
+                <pattern id="halftone" width="6" height="6" patternUnits="userSpaceOnUse">
+                  <rect width="2.5" height="2.5" fill="#4164a3"/>
+                </pattern>
+              </defs>
+              <g transform="translate(20 0) skewX(-9)" font-family="Georgia, 'Times New Roman', serif" font-size="148" font-weight="bold" font-style="italic" textLength="650">
+                <text x="52" y="156" textLength="650" lengthAdjust="spacingAndGlyphs" fill="url(#halftone)" stroke="#627daa" stroke-width="1" transform="translate(-10 20)">Portfolio</text>
+                <text x="52" y="156" textLength="650" lengthAdjust="spacingAndGlyphs" fill="#4e6499" stroke="#415783" stroke-width="2" transform="translate(3 8)">Portfolio</text>
+                <text x="52" y="156" textLength="650" lengthAdjust="spacingAndGlyphs" fill="url(#chrome-text)" stroke="#536e9d" stroke-width="2.2" paint-order="stroke">Portfolio</text>
+                <text x="52" y="156" textLength="650" lengthAdjust="spacingAndGlyphs" fill="url(#halftone)" opacity=".2">Portfolio</text>
+              </g>
+              <g fill="#eafaff" stroke="#8eaccd" stroke-width="1">
+                <path d="M89 28v18m-9-9h18M659 34v18m-9-9h18"/>
+              </g>
+            </svg>
+          </div>
+          <p class="hero-subtitle" aria-hidden="true">JIEUN · DESIGN PORTFOLIO</p>
+          <button class="gloss start" type="button" data-view="profile">START ▸</button>
+          <p class="home-caption">브랜딩과 편집 디자인을 좋아하는 지은입니다.</p>
+          <div class="home-links">
+            <button class="plain-link" type="button" data-view="profile">프로필 보기</button>
+            <button class="plain-link" type="button" data-view="works">작품 인덱스 보기</button>
+          </div>
+        </section>
+        <section class="view" id="view-profile" hidden aria-labelledby="profile-title">
+          <div class="page-heading">
+            <div><p class="kicker">PLAYER 1 / PROFILE</p><h2 id="profile-title">Profile</h2></div>
+            <button class="gloss" type="button" data-view="works">WORKS ▸</button>
+          </div>
+          <div class="profile-layout">
+            <aside class="inset-panel">
+              <svg class="profile-icon" viewBox="0 0 180 145" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs><linearGradient id="monitor" x2="1" y2="1"><stop stop-color="#f4f9ff"/><stop offset="1" stop-color="#9bb5d0"/></linearGradient></defs>
+                <rect x="22" y="15" width="136" height="95" rx="9" fill="#7288a0" stroke="#465b74" stroke-width="2"/>
+                <rect x="19" y="11" width="136" height="95" rx="9" fill="url(#monitor)" stroke="#596e85" stroke-width="2"/>
+                <rect x="29" y="20" width="116" height="72" rx="5" fill="#a8c5df" stroke="#5f7d9f" stroke-width="2"/>
+                <path d="M35 76 58 49 78 67 101 37 138 78" fill="#dceafa" stroke="#789cbe" stroke-width="2"/>
+                <circle cx="120" cy="36" r="7" fill="#eff9ff"/>
+                <path d="M72 106v11H53v7h68v-7h-19v-11" fill="url(#monitor)" stroke="#596e85" stroke-width="2"/>
+                <path d="M18 127h139l10 9H11z" fill="#d9e6f3" stroke="#596e85" stroke-width="2"/>
+                <circle cx="140" cy="99" r="2.5" fill="#5eae6c"/>
+              </svg>
+              <h3 class="profile-name">지은</h3>
+              <p class="profile-id">JIEUN / DESIGN</p>
+              <div class="tags"><span class="tag">ENTJ · ESTJ</span></div>
+            </aside>
+            <div class="inset-panel profile-detail">
+              <div class="detail-row">
+                <h3 class="panel-label">ABOUT</h3>
+                <p>조용한 편이고, 제 이야기보다 상대방의 이야기를 듣는 걸 좋아합니다.</p>
+              </div>
+              <div class="detail-row">
+                <h3 class="panel-label">INTERESTS</h3>
+                <p>게임과 애니를 즐기고 음악을 듣습니다.</p>
+                <div class="tags"><span class="tag">오픈월드 RPG</span><span class="tag">FPS</span><span class="tag">걸즈 밴드물</span><span class="tag">판타지 애니</span></div>
+              </div>
+              <div class="detail-row">
+                <h3 class="panel-label">DESIGN</h3>
+                <p>브랜딩과 편집 디자인을 좋아합니다. 브랜드를 하나씩 다듬어 완성하는 과정과 만족스러운 레이아웃을 만드는 과정이 즐겁습니다.</p>
+                <p>클라이언트와 원활하게 소통하고 원하는 디자인을 센스 있게 파악하며, 함께 일하고 싶은 디자이너로 성장하고 싶습니다.</p>
+              </div>
+              <div class="detail-row">
+                <h3 class="panel-label">NOTE</h3>
+                <p>한 번의 영감보다 한 걸음씩 다듬는 과정을 좋아합니다.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="view" id="view-works" hidden aria-labelledby="works-title">
+          <div class="page-heading">
+            <div><p class="kicker">PORTFOLIO / 4 PROJECTS</p><h2 id="works-title">Works Index</h2></div>
+            <button class="gloss" type="button" data-view="profile">PROFILE</button>
+          </div>
+          <div class="work-grid">
+            <button class="work-card" type="button" data-work="0" aria-label="산산기어 미리보기 크게 보기">
+              <img src="assets/project-01.png" alt="산산기어 포스터 디자인 미리보기">
+              <span class="card-caption"><span><span class="card-title">산산기어</span><span class="card-type">Poster Design</span></span><span class="card-number">01 ↗</span></span>
+            </button>
+            <button class="work-card" type="button" data-work="1" aria-label="앨범 미리보기 크게 보기">
+              <img src="assets/project-02.png" alt="앨범 디자인 미리보기" loading="lazy">
+              <span class="card-caption"><span><span class="card-title">앨범</span><span class="card-type">Album Design</span></span><span class="card-number">02 ↗</span></span>
+            </button>
+            <button class="work-card" type="button" data-work="2" aria-label="BI 미리보기 크게 보기">
+              <img src="assets/project-03.png" alt="브랜드 아이덴티티 디자인 미리보기" loading="lazy">
+              <span class="card-caption"><span><span class="card-title">BI</span><span class="card-type">Brand Identity</span></span><span class="card-number">03 ↗</span></span>
+            </button>
+            <button class="work-card" type="button" data-work="3" aria-label="브로슈어 미리보기 크게 보기">
+              <img src="assets/project-04.png" alt="브로슈어 편집 디자인 미리보기" loading="lazy">
+              <span class="card-caption"><span><span class="card-title">브로슈어</span><span class="card-type">Editorial Design</span></span><span class="card-number">04 ↗</span></span>
+            </button>
+          </div>
+        </section>
+      </div>
+      <footer class="bottom-bar"><span id="status-text" role="status">READY · HOME</span><span class="resize-grip" aria-hidden="true"></span></footer>
+    </section>
+    <button class="desktop-shortcut" id="reopen" type="button" hidden>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 12h17l4 5h21v25H3z" fill="#e0be61" stroke="#7d6937" stroke-width="2"/><path d="M3 19h42l-4 23H3z" fill="#f1d77f" stroke="#7d6937" stroke-width="2"/></svg>
+      portfolio browser
+    </button>
+  </main>
+  <dialog class="dialog-window" id="preview" aria-labelledby="preview-title">
+    <header class="titlebar"><span id="preview-title">Preview</span><button class="chrome-button window-control" id="close-preview" type="button" aria-label="미리보기 닫기">×</button></header>
+    <img class="preview-image" id="preview-image" alt="">
+    <footer class="preview-footer">
+      <span id="preview-count" aria-live="polite"></span>
+      <div class="actions" style="margin:0"><button class="chrome-button" id="prev-work" type="button">◂ 이전</button><button class="chrome-button" id="next-work" type="button">다음 ▸</button></div>
+    </footer>
+  </dialog>
+  <script>
+    // Small decorative pixel trails echo the portfolio's screen texture.
+    const pixelArea = document.getElementById('pixels');
+    const colors = ['#f6ffffa6', '#c5f0d98c', '#ef9dcb85', '#ffffff8c'];
+    for (let i = 0; i < 25; i++) {
+      const column = document.createElement('span');
+      column.className = 'pixel-column';
+      column.style.left = (2 + i * 4 + (i % 3) * .35) + '%';
+      column.style.top = (i % 5) * 7 + 'px';
+      column.style.background = colors[i % colors.length];
+      const shadows = [];
+      for (let j = 1; j < 29; j++) {
+        if ((i * 7 + j * 3) % 11 < 7) shadows.push('0 ' + (j * 19) + 'px 0 ' + colors[(i + Math.floor(j / 9)) % colors.length]);
+      }
+      column.style.boxShadow = shadows.join(',');
+      pixelArea.append(column);
+    }
+    const appWindow = document.getElementById('app-window');
+    const reopen = document.getElementById('reopen');
+    const pages = ['home', 'profile', 'works'];
+    let trail = [pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home'];
+    let position = 0;
+    function renderPage() {
+      const page = trail[position];
+      pages.forEach(name => { document.getElementById('view-' + name).hidden = name !== page; });
+      document.getElementById('address-text').textContent = 'portfolio://' + page;
+      document.getElementById('status-text').textContent = 'READY · ' + page.toUpperCase();
+      document.getElementById('back').disabled = position === 0;
+      document.getElementById('forward').disabled = position === trail.length - 1;
+      try { history.replaceState(null, '', '#' + page); } catch (_) { /* Local files may limit history changes. */ }
+    }
+    function navigate(page) {
+      if (!pages.includes(page) || page === trail[position]) return;
+      trail = trail.slice(0, position + 1);
+      trail.push(page);
+      position++;
+      renderPage();
+    }
+    document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => navigate(button.dataset.view)));
+    document.getElementById('home').addEventListener('click', () => navigate('home'));
+    document.getElementById('back').addEventListener('click', () => { if (position > 0) { position--; renderPage(); } });
+    document.getElementById('forward').addEventListener('click', () => { if (position < trail.length - 1) { position++; renderPage(); } });
+    document.getElementById('minimize').addEventListener('click', () => {
+      appWindow.classList.remove('maximized');
+      appWindow.classList.toggle('is-minimized');
+    });
+    document.getElementById('maximize').addEventListener('click', () => {
+      appWindow.classList.remove('is-minimized');
+      appWindow.classList.toggle('maximized');
+    });
+    document.getElementById('close-window').addEventListener('click', () => {
+      appWindow.classList.remove('is-minimized', 'maximized');
+      appWindow.hidden = true;
+      reopen.hidden = false;
+      reopen.focus();
+    });
+    reopen.addEventListener('click', () => {
+      reopen.hidden = true;
+      appWindow.hidden = false;
+      document.getElementById('home').focus();
+    });
+    const works = [
+      { title: '산산기어', image: 'assets/project-01.png' },
+      { title: '앨범', image: 'assets/project-02.png' },
+      { title: 'BI', image: 'assets/project-03.png' },
+      { title: '브로슈어', image: 'assets/project-04.png' }
+    ];
+    const preview = document.getElementById('preview');
+    let current = 0;
+    function showWork(index) {
+      current = (index + works.length) % works.length;
+      const work = works[current];
+      document.getElementById('preview-title').textContent = 'preview — ' + work.title;
+      const image = document.getElementById('preview-image');
+      image.src = work.image;
+      image.alt = work.title + ' 미리보기';
+      document.getElementById('preview-count').textContent = (current + 1) + ' / ' + works.length + ' · PREVIEW';
+    }
+    document.querySelectorAll('[data-work]').forEach(button => button.addEventListener('click', () => {
+      showWork(Number(button.dataset.work));
+      preview.showModal();
+    }));
+    document.getElementById('close-preview').addEventListener('click', () => preview.close());
+    document.getElementById('prev-work').addEventListener('click', () => showWork(current - 1));
+    document.getElementById('next-work').addEventListener('click', () => showWork(current + 1));
+    preview.addEventListener('keydown', event => {
+      if (event.key === 'ArrowLeft') { event.preventDefault(); showWork(current - 1); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); showWork(current + 1); }
+    });
+    preview.addEventListener('click', event => { if (event.target === preview) preview.close(); });
+    renderPage();
+  </script>
+</body>
+</html>
