@@ -3,410 +3,553 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#71978b">
+  <meta name="theme-color" content="#727ca9">
   <title>지은의 포트폴리오 브라우저</title>
   <style>
     :root {
       color-scheme: light;
-      --ink: #27334b;
-      --muted: #536278;
-      --edge: #77797c;
-      --silver: #d9d6d0;
-      --blue: #537eaa;
+      --ink: #27304d;
+      --muted: #52617b;
+      --edge: #74778c;
+      --silver: #d8d9e2;
+      --blue: #527ba9;
+      --pink: #bd548c;
       --mono: "Consolas", "Courier New", monospace;
       --sans: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
-      --bevel: inset 2px 2px #fff, inset -2px -2px #777774, inset 3px 3px #efede8, inset -3px -3px #aaa8a2;
+      --bevel: inset 2px 2px #fff, inset -2px -2px #777b90, inset 3px 3px #eef0fa, inset -3px -3px #a7a9ba;
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: #71978b;
-      color: var(--ink);
-      font-family: var(--sans);
-      line-height: 1.6;
-      word-break: keep-all;
-    }
-    button { font: inherit; color: inherit; cursor: pointer; }
-    button:focus-visible, a:focus-visible { outline: 3px solid #315c9a; outline-offset: 3px; }
-    button:disabled { cursor: default; opacity: .48; }
     [hidden] { display: none !important; }
-    .desktop { width: min(1140px, calc(100% - 72px)); margin: 0 auto; padding: clamp(28px, 5vw, 68px) 0 32px; }
-    .window, .dialog-window {
-      border: 1px solid #565853;
-      padding: 4px;
-      background: var(--silver);
-      box-shadow: inset 2px 2px #fff, inset -2px -2px #777774, 4px 5px 0 #465e56;
+    html { min-height: 100%; }
+    body {
+      margin: 0; min-height: 100vh; isolation: isolate; color: var(--ink); font-family: var(--sans);
+      line-height: 1.55; word-break: keep-all; overflow-x: hidden;
+      background: #858fb9;
+    }
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .48; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #3c5ba4; outline-offset: 3px; }
+    .desktop-bg {
+      position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: -1;
+      background:
+        radial-gradient(ellipse at 10% 20%, #dbb5e9 0, transparent 34%),
+        radial-gradient(ellipse at 90% 10%, #9ce3ea 0, transparent 33%),
+        radial-gradient(ellipse at 65% 95%, #a7b7ee 0, transparent 48%),
+        linear-gradient(145deg, #8496c6, #9ca8d1 48%, #6976a4);
+    }
+    .desktop-bg::before {
+      content: ""; position: absolute; inset: -35%;
+      background: repeating-conic-gradient(from 18deg at 50% 50%, #ffffff16 0deg 8deg, transparent 8deg 22deg);
+      animation: turn 100s linear infinite;
+    }
+    .desktop-bg::after {
+      content: ""; position: absolute; inset: 0; opacity: .35;
+      background-image: radial-gradient(#fff 1px, transparent 1.5px);
+      background-size: 15px 15px;
+    }
+    .ambient { position: absolute; color: #f4f5ff; text-shadow: 1px 1px #6573a3; }
+    .ambient.star { font-size: 34px; animation: float 7s ease-in-out infinite; }
+    .ambient.s1 { top: 2%; left: 5%; }
+    .ambient.s2 { top: 6%; right: 4%; animation-delay: -3s; }
+    .ambient.s3 { bottom: 2%; left: 17%; font-size: 23px; animation-delay: -5s; }
+    .ambient.ascii { font: 10px/1.1 var(--mono); opacity: .6; white-space: pre; animation: drift 11s ease-in-out infinite; }
+    .ambient.a1 { top: 18%; left: 0; transform: rotate(-12deg); }
+    .ambient.a2 { bottom: 2%; right: 1%; animation-delay: -6s; }
+    .desktop { width: min(1540px, calc(100% - clamp(22px, 3.2vw, 60px))); margin: 0 auto; padding: clamp(12px, 2vw, 30px) 0 24px; }
+    .window, .preview {
+      border: 1px solid #555b72; padding: 4px; background: var(--silver);
+      box-shadow: var(--bevel), 5px 6px 0 #4f568b99, 0 16px 42px #404a8150;
     }
     .window.maximized { position: fixed; inset: 0; z-index: 5; overflow: auto; box-shadow: none; }
-    .window.maximized .screen { min-height: calc(100vh - 130px); }
+    .window.maximized .screen { min-height: calc(100vh - 115px); }
     .titlebar {
-      height: 29px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding: 3px 4px 3px 10px;
-      background: linear-gradient(100deg, #556ca6, #8ea9c5 63%, #a8c9ce);
-      color: white;
-      font: 700 14px var(--mono);
-      letter-spacing: -.035em;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      min-height: 30px; padding: 3px 5px 3px 11px;
+      background: linear-gradient(100deg, #4e61a2, #768cb9 48%, #a3cbd5);
+      color: #fff; font: 700 14px var(--mono); letter-spacing: -.035em;
     }
-    .title-controls, .toolbar, .tool-group, .status, .screen-status, .actions { display: flex; align-items: center; }
-    .title-controls { gap: 3px; }
-    .chrome-button {
-      background: var(--silver);
-      border: 1px solid #777874;
-      box-shadow: var(--bevel);
-      display: inline-grid;
-      place-items: center;
-      padding: 0;
+    .title-name, .controls, .toolbar, .tools, .address, .status-line, .nav, .banner-meta, .file-info, .section-title, .foot, .preview-controls { display: flex; align-items: center; }
+    .title-name { gap: 8px; }
+    .tiny-icon { width: 17px; height: 17px; flex: none; }
+    .controls, .tools { gap: 4px; }
+    .chrome {
+      display: inline-grid; place-items: center; padding: 0; border: 1px solid #74788b;
+      background: var(--silver); box-shadow: var(--bevel);
     }
-    .chrome-button:active:not(:disabled) { box-shadow: inset 2px 2px #777774, inset -2px -2px #fff; }
-    .window-control { width: 23px; height: 21px; font: 700 15px/1 var(--mono); color: #282b32; }
-    .toolbar { gap: 12px; min-height: 53px; padding: 7px 8px; }
-    .tool-group { gap: 5px; padding-right: 12px; border-right: 1px solid #aaa7a0; box-shadow: 1px 0 #f4f2ed; }
-    .tool-button { width: 34px; height: 32px; }
-    .tool-button svg { width: 19px; height: 19px; fill: currentColor; }
+    .chrome:active:not(:disabled) { box-shadow: inset 2px 2px #777b90, inset -2px -2px #fff; }
+    .window-control { width: 23px; height: 21px; font: 700 15px/1 var(--mono); color: #30364c; }
+    .toolbar { gap: 10px; padding: 7px 8px; min-height: 49px; }
+    .tools { padding-right: 10px; border-right: 1px solid #999caf; }
+    .tool { width: 32px; height: 30px; }
+    .tool svg { width: 17px; height: 17px; fill: currentColor; }
     .address {
-      min-width: 0;
-      flex: 1;
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      height: 32px;
-      padding: 0 10px;
-      overflow: hidden;
-      background: #f9f8f5;
-      border: 1px solid #85847f;
-      box-shadow: inset 2px 2px #b0ada6, inset -1px -1px #fff;
-      font: 13px var(--mono);
-      color: #596273;
-      white-space: nowrap;
+      gap: 9px; flex: 1; min-width: 0; height: 30px; padding: 0 10px;
+      border: 1px solid #898da0; box-shadow: inset 2px 2px #b0b4c3, inset -1px -1px #fff;
+      background: #f9faff; font: 13px var(--mono); color: #59647a; overflow: hidden; white-space: nowrap;
     }
-    .address svg { width: 17px; height: 17px; flex: none; }
     .address span { overflow: hidden; text-overflow: ellipsis; }
     .screen {
-      position: relative;
-      isolation: isolate;
-      min-height: 540px;
-      border: 2px solid #777974;
-      box-shadow: -1px -1px #a8a59f, 1px 1px #fff;
-      overflow: hidden;
+      position: relative; isolation: isolate; overflow: hidden; border: 2px solid #737b92;
+      box-shadow: -1px -1px #a7aabc, 1px 1px #fff;
       background:
-        linear-gradient(115deg, transparent 10%, #fff9 32%, transparent 49%, #fff7 72%, transparent 88%),
-        linear-gradient(130deg, #b7c6d7, #e1e5ee 37%, #b5bfd9 72%, #e5e8f0);
+        linear-gradient(120deg, #ffffff45, transparent 30%, #ffffff60 60%, transparent 84%),
+        repeating-linear-gradient(0deg, #667aaa09 0 1px, transparent 1px 4px),
+        linear-gradient(135deg, #e5ecfa, #c6d5ec 45%, #e8e1f5 100%);
     }
-    .pixels { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-    .pixel-column { position: absolute; top: 0; width: 5px; height: 5px; }
-    .screen-status { justify-content: space-between; gap: 8px; padding: 15px 20px 0; font: 11px var(--mono); color: #394b62; }
-    .status { gap: 7px; }
-    .led { display: inline-block; width: 10px; height: 10px; border: 1px solid #417843; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #eaffca, #6dbd6a 55%, #397c44); box-shadow: 0 0 5px #90db7a80; }
-    .local-label { display: flex; align-items: center; gap: 6px; }
-    .battery { width: 19px; height: 9px; border: 1px solid #4b5768; padding: 1px; position: relative; }
-    .battery::before { content: ""; display: block; height: 100%; background: #657d87; }
-    .battery::after { content: ""; position: absolute; right: -3px; top: 2px; width: 2px; height: 3px; background: #4b5768; }
-    .view { padding: 22px clamp(18px, 4vw, 48px) 34px; }
-    .home-view { min-height: 485px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding-top: 8px; }
-    .hero-logo { width: min(700px, 100%); margin: 0 auto; }
-    .hero-logo svg { display: block; width: 100%; height: auto; overflow: visible; }
-    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-    .hero-subtitle { margin: -8px 0 20px; color: #354866; font: 700 clamp(10px, 1.5vw, 15px) var(--mono); letter-spacing: .22em; }
-    .gloss {
-      border: 1px solid #5485aa;
-      border-radius: 30px;
-      padding: 7px 24px;
-      background: linear-gradient(#f6fcff 0%, #c2e5f6 28%, #7ab4d8 50%, #5998c4 53%, #a7d4e9 100%);
-      box-shadow: inset 0 1px #fff, 0 1px 2px #647b9459;
-      color: #263e5a;
-      font: 700 14px var(--mono);
-      letter-spacing: .08em;
+    .status-line { justify-content: space-between; gap: 10px; padding: 8px 15px; color: #43536c; font: 11px var(--mono); }
+    .online { display: inline-flex; align-items: center; gap: 7px; }
+    .led { width: 10px; height: 10px; border: 1px solid #528256; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #f0ffd8, #73c777 55%, #397e4d); box-shadow: 0 0 7px #72c77c; }
+    .banner {
+      position: relative; overflow: hidden; display: grid; grid-template-columns: 1.2fr .8fr; align-items: center;
+      min-height: clamp(190px, 22vw, 310px); margin: 0 12px; padding: 22px clamp(20px, 4vw, 64px);
+      border: 1px solid #6d80ae; box-shadow: inset 2px 2px #f5fbff, inset -2px -2px #7e84b2, 0 2px #a2aac8;
+      background:
+        linear-gradient(115deg, transparent 14%, #fff9 30%, transparent 44%, #fff6 70%, transparent 85%),
+        linear-gradient(105deg, #c4c6f0, #b9e5f1 49%, #c9c8ef 85%, #b1b9e8);
     }
-    .gloss:hover { filter: brightness(1.06); }
-    .start { min-width: 145px; font-size: 18px; padding: 9px 30px; }
-    .home-caption { margin: 18px 0 0; font-size: 14px; color: #42546b; }
-    .home-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 20px; margin-top: 18px; }
-    .plain-link { border: 0; background: transparent; padding: 3px; color: #344d72; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
-    .bottom-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 28px; padding: 5px 5px 0; font: 11px var(--mono); color: #454952; }
-    .bottom-bar span:first-child { flex: 1; border: 1px solid #aaa7a0; box-shadow: inset 1px 1px #aaa7a0, inset -1px -1px #fff; padding: 2px 7px; }
-    .resize-grip { width: 16px; height: 16px; background: repeating-linear-gradient(135deg, transparent 0 3px, #8b8984 3px 4px, #f7f5ef 4px 5px); clip-path: polygon(100% 0,100% 100%,0 100%); }
-    .page-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-    .kicker { margin: 0 0 4px; font: 700 11px var(--mono); letter-spacing: .16em; color: #48627e; }
+    .banner::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+      background-image: linear-gradient(45deg, #fff9 25%, transparent 25%, transparent 75%, #fff9 75%),
+        linear-gradient(45deg, #fff9 25%, transparent 25%, transparent 75%, #fff9 75%);
+      background-position: 0 0, 8px 8px; background-size: 16px 16px;
+      mask-image: linear-gradient(90deg, #000, transparent 45%, transparent 70%, #000);
+    }
+    .banner::after {
+      content: ""; position: absolute; inset: -50% -20%; pointer-events: none;
+      background: linear-gradient(110deg, transparent 38%, #fff7 46%, transparent 54%);
+      transform: translateX(-75%); animation: shine 9s ease-in-out infinite;
+    }
+    .banner-ascii {
+      position: absolute; right: 2%; top: 4%; margin: 0; color: #5267a0;
+      font: 700 clamp(8px, .85vw, 12px)/1 var(--mono); opacity: .42;
+      pointer-events: none; animation: drift 8s ease-in-out infinite;
+    }
+    .banner-sprite {
+      position: absolute; width: 5px; height: 5px; pointer-events: none;
+      background: #f7fbff; box-shadow: 12px 15px #e39bc8, -9px 29px #d0f1ff, 6px 46px #ffffffad;
+      animation: sprite-drift 5s ease-in-out infinite;
+    }
+    .banner-sprite.one { left: 3%; top: 15%; }
+    .banner-sprite.two { left: 49%; top: 18%; animation-delay: -2s; }
+    .banner-sprite.three { right: 3%; bottom: 24%; animation-delay: -3s; }
+    .banner-copy, .banner-art { position: relative; z-index: 1; min-width: 0; }
+    .banner-meta { gap: 9px; margin: 0 0 4px; font: 700 clamp(10px, 1vw, 13px) var(--mono); letter-spacing: .13em; color: #435581; }
+    .banner-meta::before { content: "✦"; color: #a64587; font-size: 16px; }
     h1, h2, h3, p { margin-top: 0; }
-    h2 { margin-bottom: 0; font-size: clamp(28px, 4vw, 45px); letter-spacing: -.06em; line-height: 1.15; }
-    .profile-layout { display: grid; grid-template-columns: minmax(175px, .7fr) minmax(0, 1.7fr); gap: 16px; }
-    .inset-panel { border: 1px solid #9c9da6; background: #f8f8f6c9; box-shadow: inset 2px 2px #fff, inset -2px -2px #b5b8c2; padding: 18px; }
-    .profile-icon { width: 100%; max-width: 190px; display: block; margin: 0 auto 12px; }
-    .profile-name { margin: 0; text-align: center; font-size: 30px; letter-spacing: -.07em; }
-    .profile-id { margin: 4px 0 14px; text-align: center; color: var(--muted); font: 12px var(--mono); }
-    .panel-label { display: inline-block; margin: 0 0 9px; border: 1px solid #8ea8bc; border-radius: 20px; padding: 2px 10px; background: linear-gradient(#f4fbff, #b8d9ec 55%, #8cb6d0); font: 700 11px var(--mono); letter-spacing: .08em; }
-    .profile-detail p { margin: 0 0 12px; font-size: 15px; }
-    .detail-row + .detail-row { margin-top: 18px; padding-top: 14px; border-top: 1px solid #c6cbd5; }
-    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 2px; }
-    .tag { border: 1px solid #a3b4c6; background: #e4edf5; padding: 2px 8px; font-size: 12px; }
-    .actions { justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-    .work-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .work-card { padding: 5px; text-align: left; border: 1px solid #777d89; background: #d6d6d5; box-shadow: var(--bevel); }
-    .work-card:hover { background: #e6edf5; }
-    .work-card img { display: block; width: 100%; aspect-ratio: 1200 / 811; object-fit: cover; border: 1px solid #9398a3; }
-    .card-caption { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 4px; }
-    .card-title { display: block; font-weight: 750; font-size: 18px; }
-    .card-type { display: block; color: var(--muted); font: 11px var(--mono); }
-    .card-number { font: 700 12px var(--mono); color: #516780; }
-    .desktop-shortcut { min-width: 110px; border: 1px solid #d7e6dc; background: #d5e2db; padding: 12px; box-shadow: var(--bevel); font-size: 13px; }
-    .desktop-shortcut svg { width: 42px; height: 42px; display: block; margin: 0 auto 5px; }
-    .window.is-minimized .toolbar, .window.is-minimized .screen, .window.is-minimized .bottom-bar { display: none; }
-    .dialog-window { width: min(980px, calc(100% - 30px)); max-height: calc(100% - 30px); color: var(--ink); }
-    .dialog-window::backdrop { background: #263b3b9e; }
-    .preview-image { display: block; width: 100%; max-height: 67vh; object-fit: contain; background: #c4cbd7; border: 2px inset #aaa; margin-top: 4px; }
-    .preview-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 4px 2px; font: 12px var(--mono); }
-    .preview-footer .chrome-button { min-height: 28px; padding: 2px 12px; }
-    @media (max-width: 650px) {
-      .desktop { width: calc(100% - 20px); padding: 12px 0 20px; }
-      .toolbar { gap: 7px; padding-inline: 4px; }
-      .tool-group { gap: 3px; padding-right: 7px; }
-      .tool-button { width: 27px; height: 28px; }
-      .tool-button svg { width: 16px; height: 16px; }
-      .address { height: 28px; padding-inline: 6px; font-size: 11px; }
-      .screen-status { padding: 12px 12px 0; font-size: 10px; }
-      .screen { min-height: 390px; }
-      .home-view { min-height: 335px; }
-      .profile-layout, .work-grid { grid-template-columns: 1fr; }
-      .profile-icon { max-width: 105px; }
-      .view { padding: 20px 12px; }
-      .hero-subtitle { margin-top: 0; }
-      .local-label { font-size: 0; }
-      .preview-footer { flex-wrap: wrap; }
+    .banner h1 {
+      margin: 0; font: italic 700 clamp(48px, 7.5vw, 116px)/.95 Georgia, "Times New Roman", serif;
+      letter-spacing: -.085em; color: #47669f; transform: skewX(-5deg); transform-origin: left;
+      background: linear-gradient(#f8fdff 2%, #8ccce6 22%, #4c6a9e 43%, #f1fbff 48%, #a9bce8 61%, #5979b1 83%, #e5f4ff);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+      -webkit-text-stroke: 1px #536da2; filter: drop-shadow(2px 4px #6175a8);
+    }
+    .banner-sub { margin: 11px 0 0; font: 700 clamp(10px, 1.2vw, 16px) var(--mono); letter-spacing: .22em; color: #374b79; }
+    .banner-art { width: 100%; max-width: 460px; justify-self: center; }
+    .banner-art svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .float-art { transform-origin: center; animation: float 5s ease-in-out infinite; }
+    .spark { animation: twinkle 2.6s ease-in-out infinite; transform-origin: center; }
+    .spark.alt { animation-delay: -1.4s; }
+    .nav {
+      margin: 10px 12px 0; padding: 5px; gap: 5px; flex-wrap: wrap;
+      border: 1px solid #8792b3; box-shadow: inset 1px 1px #fff, inset -1px -1px #a0a8c0;
+      background: linear-gradient(#eef2fc, #c6d2e8);
+    }
+    .nav button, .gloss {
+      border: 1px solid #7187ae; border-radius: 20px;
+      background: linear-gradient(#fff 0%, #d6ecfa 28%, #9cc7e4 49%, #75a4d0 52%, #b9daed 100%);
+      box-shadow: inset 0 1px #fff, 0 1px #8597b5;
+      font: 700 13px var(--mono); letter-spacing: .06em; padding: 6px 20px;
+    }
+    .nav button[aria-current="page"] { background: linear-gradient(#f8eaff, #d3bee9 46%, #ac9ccc 53%, #d7c9e8); border-color: #8c73ab; }
+    .nav button:hover, .gloss:hover { filter: brightness(1.07); }
+    .nav .nav-mark { margin-left: auto; padding: 0 8px; font: 11px var(--mono); color: #53658a; }
+    .view { padding: 16px 12px 20px; }
+    .home-layout { display: grid; grid-template-columns: minmax(190px, .29fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+    .panel {
+      border: 1px solid #8993b1; background: #f4f6fdc9;
+      box-shadow: inset 2px 2px #fff, inset -2px -2px #b1b9d1, 1px 2px #8290b533;
+      padding: 13px;
+    }
+    .side-panel + .side-panel { margin-top: 12px; }
+    .panel-label, .section-title {
+      margin: 0 0 11px; border-bottom: 1px solid #a2abc7; padding-bottom: 7px;
+    }
+    .panel-label { font: 700 12px var(--mono); letter-spacing: .12em; color: #465b88; }
+    .side-name { margin: 0 0 4px; font-size: 26px; letter-spacing: -.07em; }
+    .side-copy { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+    .pixel-profile { display: block; width: 86px; height: 74px; margin: 0 0 8px; image-rendering: pixelated; }
+    .gloss { padding: 5px 15px; font-size: 12px; }
+    .ascii-card { overflow: hidden; }
+    .ascii-card pre {
+      font: 700 clamp(9px, .85vw, 12px)/1.15 var(--mono); white-space: pre; color: #5264a0;
+      margin: 0; animation: flicker 5s steps(2, end) infinite;
+    }
+    .ascii-card .ascii-caption { margin: 8px 0 0; font: 10px var(--mono); letter-spacing: .1em; color: #64749a; }
+    .section-title { justify-content: space-between; gap: 10px; }
+    .section-title h2 { margin: 0; font-size: clamp(22px, 2.7vw, 38px); line-height: 1.15; letter-spacing: -.065em; }
+    .section-title small { font: 700 11px var(--mono); color: #53678c; letter-spacing: .08em; }
+    .file-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .file-card {
+      display: block; min-width: 0; padding: 5px; text-align: left;
+      border: 1px solid #858ba1; background: linear-gradient(#edf0fa, #cbd4e7); box-shadow: var(--bevel);
+      transition: transform .2s ease, filter .2s ease;
+    }
+    .file-card:hover { transform: translateY(-3px); filter: brightness(1.04); }
+    .file-image { position: relative; display: block; overflow: hidden; border: 1px solid #848da5; background: #cbd5e6; }
+    .file-image::after {
+      content: "◈ PROJECT"; position: absolute; top: 5px; left: 5px; padding: 2px 6px;
+      border: 1px solid #cbdaf2; background: #435887dc; color: #fff;
+      font: 700 9px var(--mono); letter-spacing: .08em;
+    }
+    .file-image img { display: block; width: 100%; aspect-ratio: 1200 / 811; object-fit: cover; }
+    .file-info { justify-content: space-between; gap: 7px; padding: 7px 5px 3px; }
+    .file-info strong, .file-info small { display: block; }
+    .file-info strong { font-size: clamp(15px, 1.5vw, 21px); letter-spacing: -.05em; }
+    .file-info small { font: 10px var(--mono); color: #526587; letter-spacing: .04em; }
+    .file-count { font: 700 11px var(--mono); color: #52658c; white-space: nowrap; }
+    .profile-layout { display: grid; grid-template-columns: minmax(180px, .32fr) minmax(0, 1fr); gap: 14px; }
+    .profile-detail p { margin: 0 0 12px; color: #43536e; }
+    .detail + .detail { margin-top: 15px; border-top: 1px solid #b6bed4; padding-top: 15px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag { background: #e3eafa; border: 1px solid #a0afd0; padding: 3px 8px; font-size: 12px; }
+    .foot {
+      justify-content: space-between; gap: 10px; min-height: 28px; padding: 5px 5px 0;
+      color: #474d63; font: 11px var(--mono);
+    }
+    .foot span:first-child { flex: 1; padding: 2px 7px; border: 1px solid #a6aabd; box-shadow: inset 1px 1px #a6aabd, inset -1px -1px #fff; }
+    .grip { width: 15px; height: 15px; background: repeating-linear-gradient(135deg, transparent 0 3px, #8b8fa0 3px 4px, #f7f7ff 4px 5px); clip-path: polygon(100% 0,100% 100%,0 100%); }
+    .window.minimized .toolbar, .window.minimized .screen, .window.minimized .foot { display: none; }
+    .reopen { padding: 10px 14px; font: 700 13px var(--mono); }
+    .preview { width: min(1100px, calc(100% - 24px)); max-height: calc(100% - 24px); color: var(--ink); }
+    .preview::backdrop { background: #252a54b5; }
+    .preview[open] { animation: pop-in .18s ease-out; }
+    .preview-image { display: block; width: 100%; max-height: 68vh; object-fit: contain; background: #b9c4db; border: 2px inset #a7aec2; margin-top: 4px; }
+    .preview-controls { flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 4px 2px; font: 12px var(--mono); }
+    .preview-buttons { display: flex; flex-wrap: wrap; gap: 5px; }
+    .preview-buttons button { padding: 4px 10px; font: 700 12px var(--mono); min-height: 28px; }
+    @keyframes float { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+    @keyframes twinkle { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+    @keyframes flicker { 0%,90%,100% { opacity: 1; } 95% { opacity: .78; } }
+    @keyframes drift { 0%,100% { translate: 0 0; } 50% { translate: 5px -7px; } }
+    @keyframes sprite-drift { 0%,100% { transform: translate(0, 0); opacity: .55; } 50% { transform: translate(7px, -12px); opacity: 1; } }
+    @keyframes turn { to { transform: rotate(360deg); } }
+    @keyframes shine { 0%,60% { transform: translateX(-75%); } 90%,100% { transform: translateX(75%); } }
+    @keyframes pop-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+    @media (max-width: 720px) {
+      .desktop { width: calc(100% - 14px); padding-top: 8px; }
+      .toolbar { gap: 5px; padding: 6px 3px; }
+      .tools { gap: 2px; padding-right: 5px; }
+      .tool { width: 26px; height: 27px; }
+      .address { font-size: 11px; padding-inline: 5px; height: 27px; }
+      .status-line { font-size: 9px; padding: 7px; }
+      .banner { grid-template-columns: 1fr .75fr; margin: 0 5px; padding: 15px 10px; min-height: 135px; }
+      .banner h1 { font-size: clamp(36px, 9vw, 62px); }
+      .banner-meta, .banner-sub { letter-spacing: .07em; }
+      .banner-sub { font-size: 9px; margin-top: 8px; }
+      .nav { margin: 7px 5px 0; gap: 4px; }
+      .nav button { padding: 5px 10px; font-size: 11px; }
+      .nav .nav-mark { display: none; }
+      .view { padding: 10px 5px 13px; }
+      .home-layout, .profile-layout { grid-template-columns: 1fr; gap: 10px; }
+      .sidebar { display: grid; grid-template-columns: 1fr; }
+      .ascii-card { display: none; }
+      .panel { padding: 10px; }
+      .pixel-profile { width: 56px; height: 47px; }
+      .file-grid { gap: 7px; }
+      .file-info small { font-size: 8px; }
+      .file-count { font-size: 9px; }
+      .file-info { padding-inline: 2px; }
+    }
+    @media (max-width: 380px) {
+      .file-grid { grid-template-columns: 1fr; }
+      .banner { grid-template-columns: 1fr; }
+      .banner-art { max-width: 160px; justify-self: end; margin-top: -12px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      * { scroll-behavior: auto !important; }
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     }
   </style>
 </head>
 <body>
+  <div class="desktop-bg" aria-hidden="true">
+    <span class="ambient star s1">✦</span><span class="ambient star s2">✧</span><span class="ambient star s3">✦</span>
+    <pre class="ambient ascii a1">    .---.
+ .-'  |  '-.
+/  .--+--.  \
+|  '-----'  |
+ \  '---'  /
+  '-------'</pre>
+    <pre class="ambient ascii a2">     /\
+  __/  \__
+  \      /
+  /_ /\ _\
+    \/  \/</pre>
+  </div>
   <main class="desktop">
     <section class="window" id="app-window" aria-label="포트폴리오 브라우저">
       <header class="titlebar">
-        <span>portfolio browser</span>
-        <div class="title-controls">
-          <button class="chrome-button window-control" id="minimize" type="button" aria-label="창 최소화 또는 복원" title="최소화 / 복원">_</button>
-          <button class="chrome-button window-control" id="maximize" type="button" aria-label="창 최대화 또는 복원" title="최대화 / 복원">□</button>
-          <button class="chrome-button window-control" id="close-window" type="button" aria-label="창 닫기" title="닫기">×</button>
+        <span class="title-name">
+          <svg class="tiny-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="2" width="18" height="15" fill="#d9e8fa" stroke="#3f5586"/><path d="M3 5h14v8H3z" fill="#829dcd"/><path d="M6 11 9 7l3 4 3-3 2 4H3z" fill="#d9ebff"/><path d="M6 19h8" stroke="#edf5ff" stroke-width="2"/></svg>
+          portfolio browser
+        </span>
+        <div class="controls">
+          <button class="chrome window-control" id="minimize" type="button" aria-label="창 최소화 또는 복원" title="최소화 / 복원">_</button>
+          <button class="chrome window-control" id="maximize" type="button" aria-label="창 최대화 또는 복원" title="최대화 / 복원">□</button>
+          <button class="chrome window-control" id="close-window" type="button" aria-label="창 닫기" title="닫기">×</button>
         </div>
       </header>
-      <nav class="toolbar" aria-label="브라우저 도구">
-        <div class="tool-group">
-          <button class="chrome-button tool-button" id="back" type="button" aria-label="이전 화면" title="이전 화면">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 12l8 8v-5h12V9H10z"/></svg>
-          </button>
-          <button class="chrome-button tool-button" id="forward" type="button" aria-label="다음 화면" title="다음 화면">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 8 8-8 8v-5H2V9h12z"/></svg>
-          </button>
-          <button class="chrome-button tool-button" id="home" type="button" aria-label="시작 화면" title="시작 화면">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11 12 2l10 9h-3v10h-5v-7h-4v7H5V11z"/></svg>
-          </button>
+      <div class="toolbar">
+        <div class="tools">
+          <button class="chrome tool" id="back" type="button" aria-label="이전 화면" title="이전 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 12l8 8v-5h12V9H10z"/></svg></button>
+          <button class="chrome tool" id="forward" type="button" aria-label="다음 화면" title="다음 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 8 8-8 8v-5H2V9h12z"/></svg></button>
+          <button class="chrome tool" id="home" type="button" aria-label="홈 화면" title="홈 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11 12 2l10 9h-3v10h-5v-7h-4v7H5V11z"/></svg></button>
         </div>
         <div class="address" aria-label="현재 화면 주소">
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><ellipse cx="10" cy="10" rx="4" ry="8.5"/><path d="M2 7h16M2 13h16"/></svg>
+          <svg class="tiny-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><ellipse cx="10" cy="10" rx="4" ry="8.5"/><path d="M2 7h16M2 13h16"/></svg>
           <span id="address-text">portfolio://home</span>
         </div>
-      </nav>
+      </div>
       <div class="screen">
-        <div class="pixels" id="pixels" aria-hidden="true"></div>
-        <div class="screen-status" aria-hidden="true">
-          <div class="status"><span class="led"></span> ONLINE · PLAYER 1 — Jieun</div>
-          <div class="local-label">LOCAL MODE <span class="battery"></span></div>
-        </div>
-        <section class="view home-view" id="view-home" aria-labelledby="home-title">
-          <h1 class="sr-only" id="home-title">지은의 디자인 포트폴리오</h1>
-          <div class="hero-logo" aria-hidden="true">
-            <svg viewBox="0 0 740 220" xmlns="http://www.w3.org/2000/svg">
+        <div class="status-line" aria-hidden="true"><span class="online"><i class="led"></i> ONLINE · PLAYER 1 — JIEUN</span><span>DESIGN WEB DESK</span></div>
+        <header class="banner">
+          <pre class="banner-ascii" aria-hidden="true">  .--*--.
+ /  /|  /|
++--+--+ |
+|  |  | /
++--+--+ </pre>
+          <i class="banner-sprite one" aria-hidden="true"></i><i class="banner-sprite two" aria-hidden="true"></i><i class="banner-sprite three" aria-hidden="true"></i>
+          <div class="banner-copy">
+            <p class="banner-meta">PERSONAL HOMEPAGE · VOL. 01</p>
+            <h1>Portfolio</h1>
+            <p class="banner-sub">JIEUN / DESIGN PORTFOLIO</p>
+          </div>
+          <div class="banner-art" aria-hidden="true">
+            <svg viewBox="0 0 450 260" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <linearGradient id="chrome-text" x1="0" y1="0" x2=".15" y2="1">
-                  <stop stop-color="#fff"/>
-                  <stop offset=".22" stop-color="#b9e9f9"/>
-                  <stop offset=".43" stop-color="#638bbd"/>
-                  <stop offset=".48" stop-color="#eefbff"/>
-                  <stop offset=".55" stop-color="#c3d3f4"/>
-                  <stop offset=".75" stop-color="#7096c5"/>
-                  <stop offset="1" stop-color="#d6ecfb"/>
-                </linearGradient>
-                <pattern id="halftone" width="6" height="6" patternUnits="userSpaceOnUse">
-                  <rect width="2.5" height="2.5" fill="#4164a3"/>
-                </pattern>
+                <linearGradient id="plastic" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="#dceaff"/><stop offset=".53" stop-color="#9bb6df"/><stop offset=".8" stop-color="#748bbd"/><stop offset="1" stop-color="#c9e5f8"/></linearGradient>
+                <linearGradient id="screen-glass" x2=".8" y2="1"><stop stop-color="#efffff"/><stop offset=".35" stop-color="#9bdde9"/><stop offset=".7" stop-color="#83a7d9"/><stop offset="1" stop-color="#727fbb"/></linearGradient>
+                <linearGradient id="disc" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".18" stop-color="#bde1f5"/><stop offset=".34" stop-color="#b6b4ef"/><stop offset=".48" stop-color="#fff4fc"/><stop offset=".63" stop-color="#9ad9dc"/><stop offset=".78" stop-color="#e4c2e9"/><stop offset="1" stop-color="#fff"/></linearGradient>
+                <filter id="art-shadow" x="-30%" y="-30%" width="170%" height="170%"><feGaussianBlur stdDeviation="5"/></filter>
+                <g id="pixel-star" fill="#f9fbff" stroke="#7b8cc4" stroke-width="1.5"><path d="M9 0h3v7h7v4h-7v8H8v-8H1V7h7z"/></g>
               </defs>
-              <g transform="translate(20 0) skewX(-9)" font-family="Georgia, 'Times New Roman', serif" font-size="148" font-weight="bold" font-style="italic" textLength="650">
-                <text x="52" y="156" textLength="650" lengthAdjust="spacingAndGlyphs" fill="url(#halftone)" stroke="#627daa" stroke-width="1" transform="translate(-10 20)">Portfolio</text>
-                <text x="52" y="156" textLength="650" lengthAdjust="spacingAndGlyphs" fill="#4e6499" stroke="#415783" stroke-width="2" transform="translate(3 8)">Portfolio</text>
-                <text x="52" y="156" textLength="650" lengthAdjust="spacingAndGlyphs" fill="url(#chrome-text)" stroke="#536e9d" stroke-width="2.2" paint-order="stroke">Portfolio</text>
-                <text x="52" y="156" textLength="650" lengthAdjust="spacingAndGlyphs" fill="url(#halftone)" opacity=".2">Portfolio</text>
+              <ellipse cx="231" cy="233" rx="155" ry="13" fill="#56669c" opacity=".28" filter="url(#art-shadow)"/>
+              <g class="spark"><use href="#pixel-star" x="25" y="48"/><use href="#pixel-star" x="354" y="12"/></g>
+              <g class="spark alt"><use href="#pixel-star" x="391" y="91"/><use href="#pixel-star" x="69" y="184"/></g>
+              <g class="float-art">
+                <g transform="rotate(-7 210 120)">
+                  <path d="M126 24h167l15 14v128l-14 12H124l-12-14V39z" fill="#788bb7" stroke="#526795" stroke-width="2"/>
+                  <rect x="110" y="22" width="187" height="151" rx="16" fill="url(#plastic)" stroke="#6077a5" stroke-width="2.5"/>
+                  <path d="M123 30h156c7 0 11 5 12 11" fill="none" stroke="#fff" stroke-width="3" opacity=".85"/>
+                  <rect x="124" y="37" width="158" height="111" rx="10" fill="#657eac" stroke="#4f6594" stroke-width="2"/>
+                  <rect x="130" y="43" width="146" height="98" rx="7" fill="url(#screen-glass)" stroke="#d5edfa" stroke-width="2"/>
+                  <path d="M133 119h13v-8h12v-10h12v8h11v-9h13V87h12v-9h13v9h12v12h12v8h13v-9h15v22H133z" fill="#6487be"/>
+                  <path d="M134 128h16v-6h18v-6h18v-6h15v7h18v6h18v-4h18v-4h18v22H134z" fill="#aac8e7"/>
+                  <path d="M144 53h5v5h-5zM164 62h4v4h-4zM245 55h5v5h-5z" fill="#f8ffff"/>
+                  <circle cx="226" cy="63" r="10" fill="#f1f8ff" opacity=".9"/>
+                  <path d="m132 51 59-7-56 61z" fill="#fff" opacity=".23"/>
+                  <circle cx="271" cy="160" r="3.5" fill="#6bc77e" stroke="#558a85"/>
+                  <path d="M133 160h32m-32 4h32" stroke="#8699b9" stroke-width="2"/>
+                  <path d="M184 173v14h-22v8h84v-8h-23v-14z" fill="url(#plastic)" stroke="#657ba8" stroke-width="2"/>
+                  <path d="M101 200h191l18 15-8 7H92l-9-7z" fill="url(#plastic)" stroke="#647ca9" stroke-width="2"/>
+                  <path d="M108 205h177l9 7H99z" fill="#8ba6cc" stroke="#667fae"/>
+                  <path d="M111 208h171m-165 4h167" stroke="#d9e9f6" stroke-width="2" stroke-dasharray="5 3"/>
+                </g>
               </g>
-              <g fill="#eafaff" stroke="#8eaccd" stroke-width="1">
-                <path d="M89 28v18m-9-9h18M659 34v18m-9-9h18"/>
+              <g transform="translate(348 178) rotate(18)">
+                <circle r="47" fill="url(#disc)" stroke="#7489ba" stroke-width="2"/>
+                <path d="M0 0 41 -23A47 47 0 0 1 45 14z" fill="#fff" opacity=".48"/>
+                <circle r="15" fill="#d5e3f1" stroke="#8193bd"/><circle r="7" fill="#879cc5" stroke="#fff" stroke-width="2"/>
+                <circle r="37" fill="none" stroke="#fff" opacity=".5"/>
               </g>
+              <path d="M39 124h5v5h-5zM60 112h4v4h-4zM323 44h5v5h-5zM332 52h4v4h-4zM404 153h5v5h-5z" fill="#d97eb6" opacity=".8"/>
             </svg>
           </div>
-          <p class="hero-subtitle" aria-hidden="true">JIEUN · DESIGN PORTFOLIO</p>
-          <button class="gloss start" type="button" data-view="profile">START ▸</button>
-          <p class="home-caption">브랜딩과 편집 디자인을 좋아하는 지은입니다.</p>
-          <div class="home-links">
-            <button class="plain-link" type="button" data-view="profile">프로필 보기</button>
-            <button class="plain-link" type="button" data-view="works">작품 인덱스 보기</button>
+        </header>
+        <nav class="nav" aria-label="사이트 메뉴">
+          <button type="button" data-view="home">⌂ HOME</button>
+          <button type="button" data-view="profile">PROFILE</button>
+          <button type="button" data-view="works">WORKS</button>
+          <span class="nav-mark" aria-hidden="true">✦ JIEUN WEB DESK</span>
+        </nav>
+        <section class="view" id="view-home" aria-label="메인 홈페이지">
+          <div class="home-layout">
+            <aside class="sidebar">
+              <div class="panel side-panel">
+                <h2 class="panel-label">PROFILE / 01</h2>
+                <svg class="pixel-profile" viewBox="0 0 64 54" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M7 3h46v3h4v32h-4v3H7v-3H3V7h4z" fill="#8da8d0"/>
+                  <path d="M7 3h44v3H7zM3 7h4v30H3z" fill="#e7f2ff"/>
+                  <path d="M9 9h39v25H9z" fill="#526fa3"/><path d="M12 12h33v19H12z" fill="#b9e0f2"/>
+                  <path d="M13 28h5v-4h5v-5h5v6h5v-3h4v4h7v5H13z" fill="#7996c6"/>
+                  <path d="M34 14h5v5h-5z" fill="#fff"/>
+                  <path d="M23 41h13v5h8v4H15v-4h8z" fill="#7893be"/>
+                  <path d="M10 49h39v4H10z" fill="#acc5df"/><path d="M48 36h4v3h-4z" fill="#71bd79"/>
+                </svg>
+                <h3 class="side-name">지은</h3>
+                <p class="side-copy">브랜딩과 편집 디자인을 좋아합니다.</p>
+                <button class="gloss" type="button" data-view="profile">PROFILE ▸</button>
+              </div>
+              <div class="panel side-panel ascii-card" aria-hidden="true">
+                <p class="panel-label">ASCII NOTE</p>
+                <pre>     .--*--.
+   .'   |   '.
+  /  .--+--.  \
+ |---|  o  |---|
+  \  '--+--'  /
+   '.   |   .'
+     '--*--'</pre>
+                <p class="ascii-caption">PIXEL STUDY / 01</p>
+              </div>
+            </aside>
+            <section class="panel" aria-labelledby="home-works-title">
+              <div class="section-title"><h2 id="home-works-title">Works Index</h2><small>04 FILES</small></div>
+              <div class="file-grid">
+          <button class="file-card" type="button" data-work="0" aria-label="산산기어 작품 미리보기 열기">
+            <span class="file-image"><img src="assets/project-01.jpg" alt="" loading="eager"></span>
+            <span class="file-info"><span><strong>산산기어</strong><small>POSTER DESIGN</small></span><span class="file-count">02P ↗</span></span>
+          </button>
+          <button class="file-card" type="button" data-work="1" aria-label="앨범 작품 미리보기 열기">
+            <span class="file-image"><img src="assets/project-02.jpg" alt="" loading="lazy"></span>
+            <span class="file-info"><span><strong>앨범</strong><small>ALBUM DESIGN</small></span><span class="file-count">05P ↗</span></span>
+          </button>
+          <button class="file-card" type="button" data-work="2" aria-label="BI 작품 미리보기 열기">
+            <span class="file-image"><img src="assets/project-03.jpg" alt="" loading="lazy"></span>
+            <span class="file-info"><span><strong>BI</strong><small>BRAND IDENTITY</small></span><span class="file-count">06P ↗</span></span>
+          </button>
+          <button class="file-card" type="button" data-work="3" aria-label="브로슈어 작품 미리보기 열기">
+            <span class="file-image"><img src="assets/project-04.jpg" alt="" loading="lazy"></span>
+            <span class="file-info"><span><strong>브로슈어</strong><small>EDITORIAL DESIGN</small></span><span class="file-count">04P ↗</span></span>
+          </button>
+              </div>
+            </section>
           </div>
         </section>
         <section class="view" id="view-profile" hidden aria-labelledby="profile-title">
-          <div class="page-heading">
-            <div><p class="kicker">PLAYER 1 / PROFILE</p><h2 id="profile-title">Profile</h2></div>
-            <button class="gloss" type="button" data-view="works">WORKS ▸</button>
-          </div>
           <div class="profile-layout">
-            <aside class="inset-panel">
-              <svg class="profile-icon" viewBox="0 0 180 145" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <defs><linearGradient id="monitor" x2="1" y2="1"><stop stop-color="#f4f9ff"/><stop offset="1" stop-color="#9bb5d0"/></linearGradient></defs>
-                <rect x="22" y="15" width="136" height="95" rx="9" fill="#7288a0" stroke="#465b74" stroke-width="2"/>
-                <rect x="19" y="11" width="136" height="95" rx="9" fill="url(#monitor)" stroke="#596e85" stroke-width="2"/>
-                <rect x="29" y="20" width="116" height="72" rx="5" fill="#a8c5df" stroke="#5f7d9f" stroke-width="2"/>
-                <path d="M35 76 58 49 78 67 101 37 138 78" fill="#dceafa" stroke="#789cbe" stroke-width="2"/>
-                <circle cx="120" cy="36" r="7" fill="#eff9ff"/>
-                <path d="M72 106v11H53v7h68v-7h-19v-11" fill="url(#monitor)" stroke="#596e85" stroke-width="2"/>
-                <path d="M18 127h139l10 9H11z" fill="#d9e6f3" stroke="#596e85" stroke-width="2"/>
-                <circle cx="140" cy="99" r="2.5" fill="#5eae6c"/>
-              </svg>
-              <h3 class="profile-name">지은</h3>
-              <p class="profile-id">JIEUN / DESIGN</p>
+            <aside class="panel">
+              <h2 class="panel-label">PLAYER 1</h2>
+              <h3 class="side-name">지은</h3>
               <div class="tags"><span class="tag">ENTJ · ESTJ</span></div>
             </aside>
-            <div class="inset-panel profile-detail">
-              <div class="detail-row">
-                <h3 class="panel-label">ABOUT</h3>
-                <p>조용한 편이고, 제 이야기보다 상대방의 이야기를 듣는 걸 좋아합니다.</p>
-              </div>
-              <div class="detail-row">
-                <h3 class="panel-label">INTERESTS</h3>
-                <p>게임과 애니를 즐기고 음악을 듣습니다.</p>
-                <div class="tags"><span class="tag">오픈월드 RPG</span><span class="tag">FPS</span><span class="tag">걸즈 밴드물</span><span class="tag">판타지 애니</span></div>
-              </div>
-              <div class="detail-row">
-                <h3 class="panel-label">DESIGN</h3>
-                <p>브랜딩과 편집 디자인을 좋아합니다. 브랜드를 하나씩 다듬어 완성하는 과정과 만족스러운 레이아웃을 만드는 과정이 즐겁습니다.</p>
-                <p>클라이언트와 원활하게 소통하고 원하는 디자인을 센스 있게 파악하며, 함께 일하고 싶은 디자이너로 성장하고 싶습니다.</p>
-              </div>
-              <div class="detail-row">
-                <h3 class="panel-label">NOTE</h3>
-                <p>한 번의 영감보다 한 걸음씩 다듬는 과정을 좋아합니다.</p>
-              </div>
+            <div class="panel profile-detail">
+              <div class="detail"><h2 class="panel-label" id="profile-title">ABOUT</h2><p>조용한 편이고, 제 이야기보다 상대방의 이야기를 듣는 걸 좋아합니다.</p></div>
+              <div class="detail"><h2 class="panel-label">INTERESTS</h2><p>게임과 애니를 즐기고 음악을 듣습니다.</p><div class="tags"><span class="tag">오픈월드 RPG</span><span class="tag">FPS</span><span class="tag">걸즈 밴드물</span><span class="tag">판타지 애니</span></div></div>
+              <div class="detail"><h2 class="panel-label">DESIGN</h2><p>브랜드를 하나씩 다듬어 완성하는 과정과 만족스러운 레이아웃을 만드는 과정이 즐겁습니다.</p><p>클라이언트와 원활하게 소통하고 원하는 디자인을 센스 있게 파악하며, 함께 일하고 싶은 디자이너로 성장하고 싶습니다.</p></div>
+              <div class="detail"><h2 class="panel-label">NOTE</h2><p>한 번의 영감보다 한 걸음씩 다듬는 과정을 좋아합니다.</p></div>
             </div>
           </div>
         </section>
         <section class="view" id="view-works" hidden aria-labelledby="works-title">
-          <div class="page-heading">
-            <div><p class="kicker">PORTFOLIO / 4 PROJECTS</p><h2 id="works-title">Works Index</h2></div>
-            <button class="gloss" type="button" data-view="profile">PROFILE</button>
-          </div>
-          <div class="work-grid">
-            <button class="work-card" type="button" data-work="0" aria-label="산산기어 미리보기 크게 보기">
-              <img src="assets/project-01.jpg" alt="산산기어 포스터 디자인 미리보기">
-              <span class="card-caption"><span><span class="card-title">산산기어</span><span class="card-type">Poster Design</span></span><span class="card-number">01 ↗</span></span>
-            </button>
-            <button class="work-card" type="button" data-work="1" aria-label="앨범 미리보기 크게 보기">
-              <img src="assets/project-02.jpg" alt="앨범 디자인 미리보기" loading="lazy">
-              <span class="card-caption"><span><span class="card-title">앨범</span><span class="card-type">Album Design</span></span><span class="card-number">02 ↗</span></span>
-            </button>
-            <button class="work-card" type="button" data-work="2" aria-label="BI 미리보기 크게 보기">
-              <img src="assets/project-03.jpg" alt="브랜드 아이덴티티 디자인 미리보기" loading="lazy">
-              <span class="card-caption"><span><span class="card-title">BI</span><span class="card-type">Brand Identity</span></span><span class="card-number">03 ↗</span></span>
-            </button>
-            <button class="work-card" type="button" data-work="3" aria-label="브로슈어 미리보기 크게 보기">
-              <img src="assets/project-04.jpg" alt="브로슈어 편집 디자인 미리보기" loading="lazy">
-              <span class="card-caption"><span><span class="card-title">브로슈어</span><span class="card-type">Editorial Design</span></span><span class="card-number">04 ↗</span></span>
-            </button>
+          <div class="panel">
+            <div class="section-title"><h2 id="works-title">Works Index</h2><small>04 FILES</small></div>
+            <div class="file-grid">
+          <button class="file-card" type="button" data-work="0" aria-label="산산기어 작품 미리보기 열기">
+            <span class="file-image"><img src="assets/project-01.jpg" alt="" loading="eager"></span>
+            <span class="file-info"><span><strong>산산기어</strong><small>POSTER DESIGN</small></span><span class="file-count">02P ↗</span></span>
+          </button>
+          <button class="file-card" type="button" data-work="1" aria-label="앨범 작품 미리보기 열기">
+            <span class="file-image"><img src="assets/project-02.jpg" alt="" loading="lazy"></span>
+            <span class="file-info"><span><strong>앨범</strong><small>ALBUM DESIGN</small></span><span class="file-count">05P ↗</span></span>
+          </button>
+          <button class="file-card" type="button" data-work="2" aria-label="BI 작품 미리보기 열기">
+            <span class="file-image"><img src="assets/project-03.jpg" alt="" loading="lazy"></span>
+            <span class="file-info"><span><strong>BI</strong><small>BRAND IDENTITY</small></span><span class="file-count">06P ↗</span></span>
+          </button>
+          <button class="file-card" type="button" data-work="3" aria-label="브로슈어 작품 미리보기 열기">
+            <span class="file-image"><img src="assets/project-04.jpg" alt="" loading="lazy"></span>
+            <span class="file-info"><span><strong>브로슈어</strong><small>EDITORIAL DESIGN</small></span><span class="file-count">04P ↗</span></span>
+          </button>
+            </div>
           </div>
         </section>
       </div>
-      <footer class="bottom-bar"><span id="status-text" role="status">READY · HOME</span><span class="resize-grip" aria-hidden="true"></span></footer>
+      <footer class="foot"><span id="status-text" role="status">READY · HOME</span><i class="grip" aria-hidden="true"></i></footer>
     </section>
-    <button class="desktop-shortcut" id="reopen" type="button" hidden>
-      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 12h17l4 5h21v25H3z" fill="#e0be61" stroke="#7d6937" stroke-width="2"/><path d="M3 19h42l-4 23H3z" fill="#f1d77f" stroke="#7d6937" stroke-width="2"/></svg>
-      portfolio browser
-    </button>
+    <button class="chrome reopen" id="reopen" type="button" hidden>▣ portfolio browser 열기</button>
   </main>
-  <dialog class="dialog-window" id="preview" aria-labelledby="preview-title">
-    <header class="titlebar"><span id="preview-title">Preview</span><button class="chrome-button window-control" id="close-preview" type="button" aria-label="미리보기 닫기">×</button></header>
+  <dialog class="preview" id="preview" aria-labelledby="preview-title">
+    <header class="titlebar"><span id="preview-title">preview</span><button class="chrome window-control" id="close-preview" type="button" aria-label="미리보기 닫기">×</button></header>
     <img class="preview-image" id="preview-image" alt="">
-    <footer class="preview-footer">
+    <footer class="preview-controls">
       <span id="preview-count" aria-live="polite"></span>
-      <div class="actions" style="margin:0;flex-wrap:wrap"><button class="chrome-button" id="prev-page" type="button">이전 쪽</button><button class="chrome-button" id="next-page" type="button">다음 쪽</button><button class="chrome-button" id="prev-work" type="button">◂ 이전 작품</button><button class="chrome-button" id="next-work" type="button">다음 작품 ▸</button></div>
+      <div class="preview-buttons">
+        <button class="chrome" id="prev-page" type="button">◂ 이전 쪽</button><button class="chrome" id="next-page" type="button">다음 쪽 ▸</button>
+        <button class="chrome" id="prev-work" type="button">◂ 이전 작품</button><button class="chrome" id="next-work" type="button">다음 작품 ▸</button>
+      </div>
     </footer>
   </dialog>
   <script>
-    // Small decorative pixel trails echo the portfolio's screen texture.
-    const pixelArea = document.getElementById('pixels');
-    const colors = ['#f6ffffa6', '#c5f0d98c', '#ef9dcb85', '#ffffff8c'];
-    for (let i = 0; i < 25; i++) {
-      const column = document.createElement('span');
-      column.className = 'pixel-column';
-      column.style.left = (2 + i * 4 + (i % 3) * .35) + '%';
-      column.style.top = (i % 5) * 7 + 'px';
-      column.style.background = colors[i % colors.length];
-      const shadows = [];
-      for (let j = 1; j < 29; j++) {
-        if ((i * 7 + j * 3) % 11 < 7) shadows.push('0 ' + (j * 19) + 'px 0 ' + colors[(i + Math.floor(j / 9)) % colors.length]);
-      }
-      column.style.boxShadow = shadows.join(',');
-      pixelArea.append(column);
-    }
+    const pages = ['home', 'profile', 'works'];
     const appWindow = document.getElementById('app-window');
     const reopen = document.getElementById('reopen');
-    const pages = ['home', 'profile', 'works'];
     let trail = [pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home'];
     let position = 0;
+    let nativeHistory = true;
     function renderPage() {
       const page = trail[position];
       pages.forEach(name => { document.getElementById('view-' + name).hidden = name !== page; });
+      document.querySelectorAll('[data-view]').forEach(button => {
+        if (button.dataset.view === page) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      });
       document.getElementById('address-text').textContent = 'portfolio://' + page;
       document.getElementById('status-text').textContent = 'READY · ' + page.toUpperCase();
       document.getElementById('back').disabled = position === 0;
       document.getElementById('forward').disabled = position === trail.length - 1;
-      try { history.replaceState(null, '', '#' + page); } catch (_) { /* Local files may limit history changes. */ }
+      try { history.replaceState({ portfolioIndex: position }, '', '#' + page); } catch (_) { nativeHistory = false; }
     }
     function navigate(page) {
       if (!pages.includes(page) || page === trail[position]) return;
       trail = trail.slice(0, position + 1);
       trail.push(page);
       position++;
+      if (nativeHistory) {
+        try { history.pushState({ portfolioIndex: position }, '', '#' + page); } catch (_) { nativeHistory = false; }
+      }
       renderPage();
     }
+    window.addEventListener('popstate', event => {
+      const page = location.hash.slice(1);
+      const index = event.state && event.state.portfolioIndex;
+      if (Number.isInteger(index) && trail[index] === page) position = index;
+      else { trail = [pages.includes(page) ? page : 'home']; position = 0; }
+      renderPage();
+    });
     document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => navigate(button.dataset.view)));
     document.getElementById('home').addEventListener('click', () => navigate('home'));
-    document.getElementById('back').addEventListener('click', () => { if (position > 0) { position--; renderPage(); } });
-    document.getElementById('forward').addEventListener('click', () => { if (position < trail.length - 1) { position++; renderPage(); } });
+    document.getElementById('back').addEventListener('click', () => {
+      if (position > 0) {
+        if (nativeHistory) history.back();
+        else { position--; renderPage(); }
+      }
+    });
+    document.getElementById('forward').addEventListener('click', () => {
+      if (position < trail.length - 1) {
+        if (nativeHistory) history.forward();
+        else { position++; renderPage(); }
+      }
+    });
     document.getElementById('minimize').addEventListener('click', () => {
       appWindow.classList.remove('maximized');
-      appWindow.classList.toggle('is-minimized');
+      appWindow.classList.toggle('minimized');
     });
     document.getElementById('maximize').addEventListener('click', () => {
-      appWindow.classList.remove('is-minimized');
+      appWindow.classList.remove('minimized');
       appWindow.classList.toggle('maximized');
     });
     document.getElementById('close-window').addEventListener('click', () => {
-      appWindow.classList.remove('is-minimized', 'maximized');
-      appWindow.hidden = true;
-      reopen.hidden = false;
-      reopen.focus();
+      appWindow.classList.remove('minimized', 'maximized');
+      appWindow.hidden = true; reopen.hidden = false; reopen.focus();
     });
     reopen.addEventListener('click', () => {
-      reopen.hidden = true;
-      appWindow.hidden = false;
-      document.getElementById('home').focus();
+      reopen.hidden = true; appWindow.hidden = false; document.getElementById('home').focus();
     });
     const works = [
-      { title: '산산기어', image: 'assets/project-01.jpg' },
-      { title: '앨범', image: 'assets/project-02.jpg' },
-      { title: 'BI', image: 'assets/project-03.jpg' },
-      { title: '브로슈어', image: 'assets/project-04.jpg' }
+      { title: '산산기어', pages: 2 }, { title: '앨범', pages: 5 },
+      { title: 'BI', pages: 6 }, { title: '브로슈어', pages: 4 }
     ];
     const preview = document.getElementById('preview');
-    const pageCounts = [2, 5, 6, 4];
     let current = 0;
     let currentPage = 0;
     const previousPage = document.getElementById('prev-page');
@@ -417,34 +560,41 @@
       image.src = 'assets/project-' + String(current + 1).padStart(2, '0') +
         (currentPage ? '-' + String(currentPage + 1).padStart(2, '0') : '') + '.jpg';
       image.alt = work.title + ' ' + (currentPage + 1) + '페이지';
-      document.getElementById('preview-count').textContent =
-        '작품 ' + (current + 1) + ' / ' + works.length + ' · 페이지 ' +
-        (currentPage + 1) + ' / ' + pageCounts[current];
+      document.getElementById('preview-count').textContent = '작품 ' + (current + 1) + ' / ' + works.length +
+        ' · 페이지 ' + (currentPage + 1) + ' / ' + work.pages;
       previousPage.disabled = currentPage === 0;
-      nextPage.disabled = currentPage === pageCounts[current] - 1;
+      nextPage.disabled = currentPage === work.pages - 1;
     }
-    previousPage.addEventListener('click', () => { if (currentPage > 0) { currentPage--; showPage(); } });
-    nextPage.addEventListener('click', () => { if (currentPage + 1 < pageCounts[current]) { currentPage++; showPage(); } });
     function showWork(index) {
       current = (index + works.length) % works.length;
       currentPage = 0;
-      const work = works[current];
-      document.getElementById('preview-title').textContent = 'preview — ' + work.title;
+      document.getElementById('preview-title').textContent = 'preview — ' + works[current].title;
       showPage();
     }
+    function turnPage(delta) {
+      const next = currentPage + delta;
+      if (next >= 0 && next < works[current].pages) { currentPage = next; showPage(); }
+    }
     document.querySelectorAll('[data-work]').forEach(button => button.addEventListener('click', () => {
-      showWork(Number(button.dataset.work));
-      preview.showModal();
+      showWork(Number(button.dataset.work)); preview.showModal();
     }));
-    document.getElementById('close-preview').addEventListener('click', () => preview.close());
+    previousPage.addEventListener('click', () => turnPage(-1));
+    nextPage.addEventListener('click', () => turnPage(1));
     document.getElementById('prev-work').addEventListener('click', () => showWork(current - 1));
     document.getElementById('next-work').addEventListener('click', () => showWork(current + 1));
+    document.getElementById('close-preview').addEventListener('click', () => preview.close());
     preview.addEventListener('keydown', event => {
-      if (event.key === 'ArrowLeft') { event.preventDefault(); if (currentPage > 0) { currentPage--; showPage(); } }
-      if (event.key === 'ArrowRight') { event.preventDefault(); if (currentPage + 1 < pageCounts[current]) { currentPage++; showPage(); } }
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault(); turnPage(event.key === 'ArrowLeft' ? -1 : 1);
+      }
     });
-    preview.addEventListener('click', event => { if (event.target === preview) preview.close(); });
+    preview.addEventListener('click', event => {
+      if (event.target !== preview) return;
+      const rect = preview.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) preview.close();
+    });
     renderPage();
   </script>
 </body>
 </html>
+
